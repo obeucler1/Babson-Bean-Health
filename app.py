@@ -26,8 +26,9 @@ def _():
     from dotenv import load_dotenv
 
     # reads .env on my own computer; on Render, OPENROUTER_API_KEY is already
-    # set in the service's environment, so this line just does nothing there
-    load_dotenv()
+    # set in the service's environment, so this line just does nothing there.
+    # assigning the result to _loaded keeps marimo from displaying it
+    _loaded = load_dotenv()
 
     return alt, duckdb, json, mo, os, pl, requests
 
@@ -48,9 +49,9 @@ def _(mo):
     mo.md(r"""
     ## What's on your mind?
 
-    Anyone ordering can use this, no account or member ID needed. Tell me
-    about your day and your goals in a sentence, the way you'd say it to a
-    friend.
+    Anyone can use this, no account needed. Tell us about your day and
+    what you're craving, in your own words, the way you'd say it to a
+    friend behind the counter.
     """)
     return
 
@@ -74,23 +75,20 @@ def _(goal_sentence):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## How much caffeine does a Babson Bean member usually have in a week?
+    ## A typical week at Babson Bean
 
-    This is the SQL join: members to orders on `member_id`, orders to
-    order_lines on `order_id`, and order_lines to nutrition on `product_id`.
-    It is not filtered to one person; it totals every member's caffeine, so
-    we get a real, cafe-wide number to compare a single pick against later.
+    Most people don't realize how much caffeine adds up over a week. Here's
+    what a real week looks like for Babson Bean regulars, so you have
+    something to measure your own day against.
     """)
     return
 
 
 @app.cell
 def _(ask):
-    order_lines_total = ask("SELECT count(*) AS n FROM order_lines").item()
-
-    # one row per order line that could be matched to a nutrition entry;
-    # the 2 merchandise products (the mug, the bag of beans) have no
-    # nutrition row, so order lines for those are dropped by this join
+    # one row per order that could be matched to its caffeine content;
+    # orders for the 2 merchandise items (the mug, the bag of beans) have
+    # no caffeine info and are left out, which is expected
     caffeine_rows = ask("""
         SELECT
             o.member_id,
@@ -101,9 +99,7 @@ def _(ask):
         JOIN order_lines ol ON ol.order_id = o.order_id
         JOIN nutrition n ON n.product_id = ol.product_id
     """)
-
-    f"order_lines before the join to nutrition: {order_lines_total}. Rows after the join: {len(caffeine_rows)}."
-    return caffeine_rows, order_lines_total
+    return (caffeine_rows,)
 
 
 @app.cell
@@ -123,33 +119,17 @@ def _(caffeine_rows):
 @app.cell
 def _(avg_weekly_caffeine_mg, mo, weekly_totals):
     mo.md(f"""
-    Across **{len(weekly_totals)}** member-weeks that had at least one order,
-    the average Babson Bean member's week comes to about
-    **{avg_weekly_caffeine_mg:.0f} mg** of caffeine, under the 400 mg daily
-    guideline most days. (This counts the products ordered, not milk or
-    syrup add-ons.)
-    """)
-    return
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    ### How I know that number is right
-
-    The cell above adds up caffeine with a plain Python loop over the joined
-    rows. This cell asks DuckDB to compute the same average a different way:
-    group the same joined rows by member and week first, total each group's
-    caffeine, then average those totals. (The `FROM (...)` is a query result
-    used as a table for another query, here just to get one row per
-    member-week before averaging.) If the two numbers below match, the loop
-    above is trustworthy.
+    Based on **{len(weekly_totals)}** real weeks of orders, a Babson Bean
+    regular has about **{avg_weekly_caffeine_mg:.0f} mg** of caffeine in a
+    typical week, under the 400 mg daily guideline most days. (This counts
+    the drinks and food ordered, not milk or syrup add-ons.)
     """)
     return
 
 
 @app.cell
-def _(ask, avg_weekly_caffeine_mg):
+def _(ask, avg_weekly_caffeine_mg, mo):
+    # the same average, computed a completely different way, as a check
     sql_avg_weekly_caffeine_mg = ask("""
         SELECT avg(weekly_total) AS avg_weekly_caffeine_mg
         FROM (
@@ -165,22 +145,24 @@ def _(ask, avg_weekly_caffeine_mg):
         )
     """).item()
     sql_avg_weekly_caffeine_mg = float(sql_avg_weekly_caffeine_mg)
-
     _agrees = abs(sql_avg_weekly_caffeine_mg - avg_weekly_caffeine_mg) < 0.01
-    f"loop: {avg_weekly_caffeine_mg:.4f} mg | SQL: {sql_avg_weekly_caffeine_mg:.4f} mg | agree: {_agrees}"
+
+    mo.md(
+        "✅ We double-checked that number a second way, and it matched."
+        if _agrees
+        else "⚠️ Our second check did not match. Something needs a closer look."
+    )
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## The AI step
+    ## Here's what we picked up on
 
-    The person typed a sentence, not a form. A model reads that sentence and
-    pulls four values out of it: a calorie ceiling, a caffeine ceiling, whether
-    to avoid dairy, and the time of day. Those four values become the `?`
-    parameters of the SQL query below, so "no dairy, trying to cut back on
-    sugar" turns into something a `WHERE` clause can actually filter on.
+    We read what you typed and figured out a calorie limit, a caffeine
+    limit, whether you'd like to skip dairy, and the time of day, so we can
+    point you to menu items that actually fit.
     """)
     return
 
@@ -264,19 +246,99 @@ def _(extract_goal_limits, goal_sentence, mo):
             "error": None,
         }
 
-    mo.md(f"""
-    **What the model pulled out of that sentence:**
+    _calories_text = (
+        f"{goal_limits['max_calories']} calories" if goal_limits["max_calories"] else "no limit given"
+    )
+    _caffeine_text = (
+        f"{goal_limits['max_caffeine_mg']} mg" if goal_limits["max_caffeine_mg"] else "no limit given"
+    )
 
-    | limit | value |
+    mo.md(f"""
+    **Here's what we understood:**
+
+    | | |
     | --- | --- |
-    | max calories | {goal_limits["max_calories"]} |
-    | max caffeine (mg) | {goal_limits["max_caffeine_mg"]} |
-    | avoid dairy | {goal_limits["avoid_dairy"]} |
-    | time of day | {goal_limits["time_of_day"]} |
+    | Calorie limit | {_calories_text} |
+    | Caffeine limit | {_caffeine_text} |
+    | Skip dairy? | {"Yes" if goal_limits["avoid_dairy"] else "No"} |
+    | Time of day | {goal_limits["time_of_day"] or "not mentioned"} |
 
     {"⚠️ " + goal_limits["error"] if goal_limits["error"] else ""}
     """)
     return (goal_limits,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## What fits on the menu
+
+    Here's what we found for you.
+    """)
+    return
+
+
+@app.cell
+def _():
+    # a product's name is checked against each of these; any match means
+    # "has dairy by default", since the menu has no dairy/no-dairy column
+    DAIRY_KEYWORDS = [
+        "latte",
+        "cappuccino",
+        "cortado",
+        "mocha",
+        "yogurt",
+        "cream cheese",
+    ]
+    return (DAIRY_KEYWORDS,)
+
+
+@app.cell
+def _(DAIRY_KEYWORDS, ask, goal_limits):
+    menu_total = ask(
+        "SELECT count(*) AS n FROM products p JOIN nutrition n ON n.product_id = p.product_id"
+    ).item()
+
+    _dairy_clause = " OR ".join(f"p.name ILIKE '%{_kw}%'" for _kw in DAIRY_KEYWORDS)
+    matches = ask(
+        f"""
+        SELECT p.name, p.category, n.calories, n.caffeine_mg, n.sugar_g
+        FROM products p
+        JOIN nutrition n ON n.product_id = p.product_id
+        WHERE (? IS NULL OR n.calories <= ?)
+          AND (? IS NULL OR n.caffeine_mg <= ?)
+          AND (? = FALSE OR NOT ({_dairy_clause}))
+        ORDER BY n.caffeine_mg ASC
+        """,
+        [
+            goal_limits["max_calories"],
+            goal_limits["max_calories"],
+            goal_limits["max_caffeine_mg"],
+            goal_limits["max_caffeine_mg"],
+            goal_limits["avoid_dairy"],
+        ],
+    )
+    return matches, menu_total
+
+
+@app.cell
+def _(matches, menu_total, mo):
+    mo.md(f"**{len(matches)} of {menu_total} menu items** fit what you told us.")
+    return
+
+
+@app.cell
+def _(matches):
+    matches.rename(
+        {
+            "name": "Item",
+            "category": "Category",
+            "calories": "Calories",
+            "caffeine_mg": "Caffeine (mg)",
+            "sugar_g": "Sugar (g)",
+        }
+    )
+    return
 
 
 if __name__ == "__main__":
