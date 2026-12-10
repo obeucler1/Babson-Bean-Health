@@ -95,6 +95,21 @@ def _(database, duckdb, mo):
             method VARCHAR NOT NULL CHECK (method IN ('cash', 'card', 'app', 'points')),
             amount DECIMAL(10,2) NOT NULL CHECK (amount > 0)
         );
+
+        CREATE TABLE nutrition (
+            nutrition_id INTEGER PRIMARY KEY,
+            product_id INTEGER REFERENCES products(product_id),
+            option_id INTEGER REFERENCES options(option_id),
+            fdc_id INTEGER NOT NULL,
+            usda_description VARCHAR NOT NULL,
+            serving_desc VARCHAR NOT NULL,
+            serving_grams DECIMAL(10,1) NOT NULL CHECK (serving_grams > 0),
+            calories DECIMAL(10,1) NOT NULL CHECK (calories >= 0),
+            sugar_g DECIMAL(10,1) NOT NULL CHECK (sugar_g >= 0),
+            caffeine_mg DECIMAL(10,1) NOT NULL CHECK (caffeine_mg >= 0),
+            note VARCHAR,
+            CHECK ((product_id IS NULL) != (option_id IS NULL))
+        );
         """)
 
         # load in an order that respects every foreign key: the table a key
@@ -110,6 +125,9 @@ def _(database, duckdb, mo):
             f"INSERT INTO line_options SELECT * FROM read_csv('{_data_dir}/line_options.csv')"
         )
         _con.execute(f"INSERT INTO payments SELECT * FROM read_csv('{_data_dir}/payments.csv')")
+        _con.execute(
+            f"INSERT INTO nutrition SELECT * FROM read_csv('{_data_dir}/nutrition.csv')"
+        )
 
         # the question staff would ask every week: what to restock and feature
         _con.execute("""
@@ -121,6 +139,20 @@ def _(database, duckdb, mo):
                 JOIN order_lines ol ON ol.product_id = p.product_id
                 GROUP BY p.product_id, p.name, p.category
         """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Final project addition: `nutrition`.** This table holds real nutrition
+    facts for each product and option, fetched from the USDA FoodData Central
+    API by `db/fetch_nutrition.py` and saved to `db/data/nutrition.csv`. Each
+    row names exactly one product or one option (never both, held by the
+    `CHECK` above), the USDA food it was matched to (`fdc_id`,
+    `usda_description`), the serving size USDA reports for that food, and the
+    calories, sugar and caffeine in that serving.
+    """)
     return
 
 
@@ -250,6 +282,7 @@ def _(ask):
         UNION ALL SELECT 'order_lines', count(*) FROM order_lines
         UNION ALL SELECT 'line_options', count(*) FROM line_options
         UNION ALL SELECT 'payments', count(*) FROM payments
+        UNION ALL SELECT 'nutrition', count(*) FROM nutrition
     """)
     return
 
