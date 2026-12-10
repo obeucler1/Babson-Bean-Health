@@ -1,12 +1,13 @@
 import marimo
 
+__generated_with = "0.25.1"
 app = marimo.App(width="medium")
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # Babson Bean Health
+    # ☕ Babson Bean Health 🫘
 
     **The question:** Given what I feel like ordering and what I'm trying to watch (caffeine, sugar, calories, dairy), what on the Babson Bean menu fits, and how does it compare to my usual week?
     """)
@@ -29,8 +30,7 @@ def _():
     # set in the service's environment, so this line just does nothing there.
     # assigning the result to _loaded keeps marimo from displaying it
     _loaded = load_dotenv()
-
-    return alt, duckdb, json, mo, os, pl, requests
+    return duckdb, json, mo, os, requests
 
 
 @app.cell
@@ -47,11 +47,10 @@ def _(duckdb, mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## What's on your mind?
+    ## 💭 What are your goals, and what have you already consumed?
 
-    Anyone can use this, no account needed. Tell us about your day and
-    what you're craving, in your own words, the way you'd say it to a
-    friend behind the counter.
+    Tell us about yourself, and we'll figure out
+     what on the menu fits your goals.
     """)
     return
 
@@ -60,7 +59,7 @@ def _(mo):
 def _(mo):
     goal_sentence = mo.ui.text_area(
         placeholder="e.g. two cups of coffee already today, trying to cut back on sugar, no dairy",
-        label="Tell me about your day and your goals:",
+        label="📝 Type below about your day and your goals:",
         full_width=True,
     )
     return (goal_sentence,)
@@ -75,7 +74,7 @@ def _(goal_sentence):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## A typical week at Babson Bean
+    ## ⚡ A typical week at Babson Bean
 
     Most people don't realize how much caffeine adds up over a week. Here's
     what a real week looks like for Babson Bean regulars, so you have
@@ -118,12 +117,15 @@ def _(caffeine_rows):
 
 @app.cell
 def _(avg_weekly_caffeine_mg, mo, weekly_totals):
-    mo.md(f"""
-    Based on **{len(weekly_totals)}** real weeks of orders, a Babson Bean
-    regular has about **{avg_weekly_caffeine_mg:.0f} mg** of caffeine in a
-    typical week, under the 400 mg daily guideline most days. (This counts
-    the drinks and food ordered, not milk or syrup add-ons.)
-    """)
+    mo.callout(
+        mo.md(f"""
+        Based on **{len(weekly_totals)}** real weeks of orders, a Babson Bean
+        regular has about **{avg_weekly_caffeine_mg:.0f} mg** ☕ of caffeine in a
+        typical week, under the 400 mg daily guideline most days. (This counts
+        the drinks and food ordered, not milk or syrup add-ons.)
+        """),
+        kind="info",
+    )
     return
 
 
@@ -147,10 +149,11 @@ def _(ask, avg_weekly_caffeine_mg, mo):
     sql_avg_weekly_caffeine_mg = float(sql_avg_weekly_caffeine_mg)
     _agrees = abs(sql_avg_weekly_caffeine_mg - avg_weekly_caffeine_mg) < 0.01
 
-    mo.md(
+    mo.callout(
         "✅ We double-checked that number a second way, and it matched."
         if _agrees
-        else "⚠️ Our second check did not match. Something needs a closer look."
+        else "⚠️ Our second check did not match. Something needs a closer look.",
+        kind="success" if _agrees else "danger",
     )
     return
 
@@ -158,7 +161,7 @@ def _(ask, avg_weekly_caffeine_mg, mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Here's what we picked up on
+    ## 🔍 Here's what we picked up on
 
     We read what you typed and figured out a calorie limit, a caffeine
     limit, whether you'd like to skip dairy, and the time of day, so we can
@@ -172,17 +175,17 @@ def _(json, os, requests):
     # the model only ever sees this instruction plus the person's one sentence,
     # and must answer with nothing but a JSON object shaped like this
     GOAL_LIMITS_SYSTEM_PROMPT = """You read one sentence from a cafe customer \
-and pull out limits for a menu search. Reply with only a JSON object, no \
-other text, with exactly these keys:
-- max_calories: a number, or null if the sentence gives no calorie limit
-- max_caffeine_mg: a number, or null if the sentence gives no caffeine limit
-- avoid_dairy: true or false
-- time_of_day: one of "morning", "afternoon", "evening", or null if unclear
+    and pull out limits for a menu search. Reply with only a JSON object, no \
+    other text, with exactly these keys:
+    - max_calories: a number, or null if the sentence gives no calorie limit
+    - max_caffeine_mg: a number, or null if the sentence gives no caffeine limit
+    - avoid_dairy: true or false
+    - time_of_day: one of "morning", "afternoon", "evening", or null if unclear
 
-If the sentence mentions caffeine already had today (like "two cups of \
-coffee"), estimate roughly 95 mg per cup of coffee and use that estimate as \
-part of a sensible max_caffeine_mg, keeping the daily guideline of 400 mg in \
-mind. Do not explain your answer."""
+    If the sentence mentions caffeine already had today (like "two cups of \
+    coffee"), estimate roughly 95 mg per cup of coffee and use that estimate as \
+    part of a sensible max_caffeine_mg, keeping the daily guideline of 400 mg in \
+    mind. Do not explain your answer."""
 
     def extract_goal_limits(sentence):
         """Ask the model to turn one sentence into calorie/caffeine/dairy/time limits.
@@ -258,10 +261,10 @@ def _(extract_goal_limits, goal_sentence, mo):
 
     | | |
     | --- | --- |
-    | Calorie limit | {_calories_text} |
-    | Caffeine limit | {_caffeine_text} |
-    | Skip dairy? | {"Yes" if goal_limits["avoid_dairy"] else "No"} |
-    | Time of day | {goal_limits["time_of_day"] or "not mentioned"} |
+    | 🔥 Calorie limit | {_calories_text} |
+    | ⚡ Caffeine limit | {_caffeine_text} |
+    | 🥛 Skip dairy? | {"Yes" if goal_limits["avoid_dairy"] else "No"} |
+    | 🕐 Time of day | {goal_limits["time_of_day"] or "not mentioned"} |
 
     {"⚠️ " + goal_limits["error"] if goal_limits["error"] else ""}
     """)
@@ -271,7 +274,7 @@ def _(extract_goal_limits, goal_sentence, mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## What fits on the menu
+    ## 🍵 What fits on the menu
 
     Here's what we found for you.
     """)
@@ -323,7 +326,10 @@ def _(DAIRY_KEYWORDS, ask, goal_limits):
 
 @app.cell
 def _(matches, menu_total, mo):
-    mo.md(f"**{len(matches)} of {menu_total} menu items** fit what you told us.")
+    mo.callout(
+        mo.md(f"🎉 **{len(matches)} of {menu_total} menu items** fit what you told us."),
+        kind="success",
+    )
     return
 
 
@@ -331,11 +337,11 @@ def _(matches, menu_total, mo):
 def _(matches):
     matches.rename(
         {
-            "name": "Item",
+            "name": "🥤 Item",
             "category": "Category",
-            "calories": "Calories",
-            "caffeine_mg": "Caffeine (mg)",
-            "sugar_g": "Sugar (g)",
+            "calories": "🔥 Calories",
+            "caffeine_mg": "⚡ Caffeine (mg)",
+            "sugar_g": "🍬 Sugar (g)",
         }
     )
     return
