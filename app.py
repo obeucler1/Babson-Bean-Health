@@ -74,6 +74,106 @@ def _(goal_sentence):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ## How much caffeine does a Babson Bean member usually have in a week?
+
+    This is the SQL join: members to orders on `member_id`, orders to
+    order_lines on `order_id`, and order_lines to nutrition on `product_id`.
+    It is not filtered to one person; it totals every member's caffeine, so
+    we get a real, cafe-wide number to compare a single pick against later.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    order_lines_total = ask("SELECT count(*) AS n FROM order_lines").item()
+
+    # one row per order line that could be matched to a nutrition entry;
+    # the 2 merchandise products (the mug, the bag of beans) have no
+    # nutrition row, so order lines for those are dropped by this join
+    caffeine_rows = ask("""
+        SELECT
+            o.member_id,
+            date_trunc('week', o.ordered_at) AS week_start,
+            ol.quantity * n.caffeine_mg AS line_caffeine_mg
+        FROM members m
+        JOIN orders o ON o.member_id = m.member_id
+        JOIN order_lines ol ON ol.order_id = o.order_id
+        JOIN nutrition n ON n.product_id = ol.product_id
+    """)
+
+    f"order_lines before the join to nutrition: {order_lines_total}. Rows after the join: {len(caffeine_rows)}."
+    return caffeine_rows, order_lines_total
+
+
+@app.cell
+def _(caffeine_rows):
+    # a plain dict keyed by (member, week), added up with a for loop: one
+    # member's one week of caffeine, for every member-week that had an order
+    weekly_totals = {}
+    for _row in caffeine_rows.iter_rows(named=True):
+        _key = (_row["member_id"], _row["week_start"])
+        _mg = float(_row["line_caffeine_mg"])
+        weekly_totals[_key] = weekly_totals.get(_key, 0.0) + _mg
+
+    avg_weekly_caffeine_mg = sum(weekly_totals.values()) / len(weekly_totals)
+    return avg_weekly_caffeine_mg, weekly_totals
+
+
+@app.cell
+def _(avg_weekly_caffeine_mg, mo, weekly_totals):
+    mo.md(f"""
+    Across **{len(weekly_totals)}** member-weeks that had at least one order,
+    the average Babson Bean member's week comes to about
+    **{avg_weekly_caffeine_mg:.0f} mg** of caffeine, under the 400 mg daily
+    guideline most days. (This counts the products ordered, not milk or
+    syrup add-ons.)
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### How I know that number is right
+
+    The cell above adds up caffeine with a plain Python loop over the joined
+    rows. This cell asks DuckDB to compute the same average a different way:
+    group the same joined rows by member and week first, total each group's
+    caffeine, then average those totals. (The `FROM (...)` is a query result
+    used as a table for another query, here just to get one row per
+    member-week before averaging.) If the two numbers below match, the loop
+    above is trustworthy.
+    """)
+    return
+
+
+@app.cell
+def _(ask, avg_weekly_caffeine_mg):
+    sql_avg_weekly_caffeine_mg = ask("""
+        SELECT avg(weekly_total) AS avg_weekly_caffeine_mg
+        FROM (
+            SELECT
+                o.member_id,
+                date_trunc('week', o.ordered_at) AS week_start,
+                sum(ol.quantity * n.caffeine_mg) AS weekly_total
+            FROM members m
+            JOIN orders o ON o.member_id = m.member_id
+            JOIN order_lines ol ON ol.order_id = o.order_id
+            JOIN nutrition n ON n.product_id = ol.product_id
+            GROUP BY o.member_id, date_trunc('week', o.ordered_at)
+        )
+    """).item()
+    sql_avg_weekly_caffeine_mg = float(sql_avg_weekly_caffeine_mg)
+
+    _agrees = abs(sql_avg_weekly_caffeine_mg - avg_weekly_caffeine_mg) < 0.01
+    f"loop: {avg_weekly_caffeine_mg:.4f} mg | SQL: {sql_avg_weekly_caffeine_mg:.4f} mg | agree: {_agrees}"
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## The AI step
 
     The person typed a sentence, not a form. A model reads that sentence and
