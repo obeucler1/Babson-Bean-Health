@@ -47,7 +47,7 @@ def _(duckdb, mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## 💭 What are your goals, and what have you already consumed?
+    ## 💭 What are your goals (caffeine, sugar, calories, dairy), and what have you already consumed?
 
     Tell us about yourself, and we'll figure out
      what on the menu fits your goals.
@@ -58,7 +58,7 @@ def _(mo):
 @app.cell
 def _(mo):
     goal_sentence = mo.ui.text_area(
-        placeholder="e.g. two cups of coffee already today, trying to cut back on sugar, no dairy",
+        placeholder="e.g. two cups of coffee already today, trying to cut back on sugar, no dairy, under 200 calories",
         label="📝 Type below about your day and your goals:",
         full_width=True,
     )
