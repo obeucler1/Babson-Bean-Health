@@ -46,31 +46,13 @@ def _(duckdb, mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## Who are you, and what's on your mind?
+    ## What's on your mind?
 
-    Pick your member profile, then tell me about your day and your goals in a
-    sentence, the way you'd say it to a friend.
+    Anyone ordering can use this, no account or member ID needed. Tell me
+    about your day and your goals in a sentence, the way you'd say it to a
+    friend.
     """)
     return
-
-
-@app.cell
-def _(ask, mo):
-    _members = ask("SELECT member_id, first_name FROM members ORDER BY first_name")
-
-    # a dict of "Name (id)" -> member_id, so members who share a first name
-    # (there are two Roberts) still show up as two different choices
-    _member_options = {}
-    for _row in _members.iter_rows(named=True):
-        _label = f"{_row['first_name']} ({_row['member_id']})"
-        _member_options[_label] = _row["member_id"]
-
-    member_picker = mo.ui.dropdown(
-        options=_member_options,
-        value=list(_member_options.keys())[0],
-        label="Your member profile:",
-    )
-    return (member_picker,)
 
 
 @app.cell
@@ -84,8 +66,8 @@ def _(mo):
 
 
 @app.cell
-def _(goal_sentence, member_picker, mo):
-    mo.hstack([member_picker, goal_sentence])
+def _(goal_sentence):
+    goal_sentence
     return
 
 
