@@ -30,7 +30,7 @@ def _():
     # set in the service's environment, so this line just does nothing there.
     # assigning the result to _loaded keeps marimo from displaying it
     _loaded = load_dotenv()
-    return duckdb, json, mo, os, requests
+    return alt, duckdb, json, mo, os, pl, requests
 
 
 @app.cell
@@ -344,6 +344,45 @@ def _(matches):
             "sugar_g": "🍬 Sugar (g)",
         }
     )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## ⚡ See it at a glance
+
+    Here's the caffeine in each item that fits, next to the 400 mg
+    guideline most people are told to stay under in a day.
+    """)
+    return
+
+
+@app.cell
+def _(alt, matches, mo, pl):
+    if len(matches) > 0:
+        _bars = (
+            alt.Chart(matches)
+            .mark_bar(color="#6f4e37")
+            .encode(
+                x=alt.X("name:N", sort="-y", title=None, axis=alt.Axis(labelAngle=-40)),
+                y=alt.Y("caffeine_mg:Q", title="Caffeine (mg)"),
+                tooltip=["name", "caffeine_mg"],
+            )
+        )
+        _guideline = (
+            alt.Chart(pl.DataFrame({"y": [400]}))
+            .mark_rule(color="#c0392b", strokeDash=[6, 4])
+            .encode(y="y:Q")
+        )
+        caffeine_chart = (_bars + _guideline).properties(
+            title="☕ Caffeine in what fits",
+            width="container",
+        )
+    else:
+        caffeine_chart = mo.md("No items fit your limits right now — try loosening them a bit.")
+
+    caffeine_chart
     return
 
 
