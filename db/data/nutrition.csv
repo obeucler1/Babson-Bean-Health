@@ -1,0 +1,33 @@
+nutrition_id,product_id,option_id,fdc_id,usda_description,serving_desc,serving_grams,calories,sugar_g,caffeine_mg,note
+1,1,,2710375,"Coffee, brewed",1 cup (8 fl oz),240.0,2.4,0.0,96.0,""
+2,2,,2710375,"Coffee, brewed",1 cup (8 fl oz),240.0,2.4,0.0,96.0,"USDA has no Americano entry; using brewed coffee, its closest match"
+3,3,,2710386,"Coffee, Latte",1 cup (8 fl oz),240.0,103.2,9.7,86.4,""
+4,4,,2710472,"Coffee, Cappuccino",1 cup (8 fl oz),240.0,64.8,5.9,86.4,""
+5,5,,2710472,"Coffee, Cappuccino",1 cup (8 fl oz),240.0,64.8,5.9,86.4,"USDA has no Cortado entry; using Cappuccino, though a real cortado's pour is smaller"
+6,6,,2710410,"Coffee, Cafe Mocha",1 cup (8 fl oz),248.0,158.7,23.1,81.8,""
+7,7,,2710378,"Coffee, espresso",1 fl oz,30.0,2.7,0.0,63.6,""
+8,8,,2710375,"Coffee, brewed",1 cup (8 fl oz),240.0,2.4,0.0,96.0,"USDA has no Cold Brew entry; using brewed coffee, its closest match"
+9,9,,2710431,"Coffee, Iced Latte",1 cup (8 fl oz),240.0,64.8,6.0,88.8,""
+10,10,,2710490,"Tea, hot, leaf, green",1 cup,240.0,2.4,0.0,28.8,""
+11,11,,2710488,"Tea, hot, leaf, black",1 cup,240.0,2.4,0.0,48.0,""
+12,12,,2710506,"Tea, hot, with milk",1 cup,240.0,122.4,20.9,21.6,USDA has no Chai Latte entry; using hot tea with milk
+13,13,,2710490,"Tea, hot, leaf, green",1 cup,240.0,2.4,0.0,28.8,USDA has no Matcha entry; using hot green tea
+14,14,,2710502,"Tea, hot, herbal",1 cup,240.0,2.4,0.0,0.0,""
+15,15,,2707678,Croissant,1 medium croissant,57.0,231.4,6.4,0.0,""
+16,16,,2707830,"Muffin, fruit",1 large,180.0,675.0,56.7,0.0,USDA has no blueberry-specific muffin; using its general fruit muffin
+17,17,,2707684,Bagel,1 regular,105.0,277.2,8.9,0.0,USDA value is for the bagel only; USDA has no bagel-with-cream-cheese entry
+18,18,,2710248,"Avocado, for use on a sandwich",Guideline amount on regular sandwich,30.0,48.0,0.2,0.0,"USDA value is for the avocado portion only, not the bread"
+19,19,,2705450,"Yogurt parfait, with fruit",1 McDonald's parfait,150.0,156.0,15.6,0.0,USDA has no granola-specific parfait; using its yogurt-and-fruit parfait
+20,20,,2707335,"Egg white sandwich, with cheese",1 regular,135.0,264.6,3.1,0.0,""
+21,21,,2707909,"Cookie, chocolate chip",1 large cookie,45.0,221.4,14.8,5.0,""
+22,22,,2710708,"Water, bottled, plain",1 bottle (20 fl oz),600.0,0.0,0.0,0.0,""
+23,,1,2705412,Oat milk,1 fl oz,30.5,13.7,0.6,0.0,modeled as a 1 fl oz splash added to a drink
+24,,2,2705409,"Almond milk, unsweetened",1 fl oz,30.5,4.6,0.0,0.0,modeled as a 1 fl oz splash added to a drink
+25,,3,2705385,"Milk, whole",1 fl oz,30.5,18.6,1.5,0.0,modeled as a 1 fl oz splash added to a drink
+26,,4,2710378,"Coffee, espresso",1 fl oz,30.0,2.7,0.0,63.6,modeled as one 1 fl oz espresso shot
+27,,5,170860,"Cream, whipped, cream topping, pressurized",USDA's smallest reported amount,3.0,7.7,0.2,0.0,USDA gives no serving label for this food; using its smallest reported amount
+28,,6,2084057,VANILLA FLAVORING SYRUP,1 OZA,30.0,0.0,0.0,0.0,a real sugar-free vanilla syrup; uses USDA's per-serving label instead of a per-100g value
+29,,7,2710284,"Topping, butterscotch or caramel",1 tablespoon,20.0,43.2,11.4,0.0,""
+30,,8,2119795,HAZELNUT SYRUP,2 Tbsp,30.0,80.1,19.0,0.0,a real hazelnut syrup; uses USDA's per-serving label instead of a per-100g value
+31,,9,2710262,Sugar substitute and sugar blend,1 teaspoon,2.0,8.0,2.0,0.0,""
+32,,10,171320,"Spices, cinnamon, ground",USDA's smallest reported amount,2.6,6.4,0.1,0.0,USDA gives no serving label for this food; using its smallest reported amount
