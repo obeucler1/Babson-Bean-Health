@@ -163,8 +163,8 @@ def _(mo):
     mo.md(r"""
     ## 🔍 Here's what we picked up on
 
-    We read what you typed and figured out a calorie limit, a caffeine
-    limit, whether you'd like to skip dairy, and the time of day, so we can
+    We read what you typed and figured out calorie, caffeine, and sugar
+    limits, whether you'd like to skip dairy, and the time of day, so we can
     point you to menu items that actually fit.
     """)
     return
@@ -179,23 +179,26 @@ def _(json, os, requests):
     other text, with exactly these keys:
     - max_calories: a number, or null if the sentence gives no calorie limit
     - max_caffeine_mg: a number, or null if the sentence gives no caffeine limit
+    - max_sugar_g: a number in grams, or null if the sentence gives no sugar limit
     - avoid_dairy: true or false
     - time_of_day: one of "morning", "afternoon", "evening", or null if unclear
 
+    Convert sugar amounts to grams (for example, 200 mg is 0.2 g).
     If the sentence mentions caffeine already had today (like "two cups of \
     coffee"), estimate roughly 95 mg per cup of coffee and use that estimate as \
     part of a sensible max_caffeine_mg, keeping the daily guideline of 400 mg in \
     mind. Do not explain your answer."""
 
     def extract_goal_limits(sentence):
-        """Ask the model to turn one sentence into calorie/caffeine/dairy/time limits.
+        """Ask the model to turn one sentence into menu search limits.
 
-        Returns a dict with keys max_calories, max_caffeine_mg, avoid_dairy,
-        time_of_day, and error (a message, or None if the call worked).
+        Returns a dict with keys max_calories, max_caffeine_mg, max_sugar_g,
+        avoid_dairy, time_of_day, and error (a message, or None if the call worked).
         """
         empty_limits = {
             "max_calories": None,
             "max_caffeine_mg": None,
+            "max_sugar_g": None,
             "avoid_dairy": False,
             "time_of_day": None,
         }
@@ -227,6 +230,7 @@ def _(json, os, requests):
         return {
             "max_calories": limits.get("max_calories"),
             "max_caffeine_mg": limits.get("max_caffeine_mg"),
+            "max_sugar_g": limits.get("max_sugar_g"),
             "avoid_dairy": bool(limits.get("avoid_dairy", False)),
             "time_of_day": limits.get("time_of_day"),
             "error": None,
@@ -244,6 +248,7 @@ def _(extract_goal_limits, goal_sentence, mo):
         goal_limits = {
             "max_calories": None,
             "max_caffeine_mg": None,
+            "max_sugar_g": None,
             "avoid_dairy": False,
             "time_of_day": None,
             "error": None,
@@ -255,6 +260,11 @@ def _(extract_goal_limits, goal_sentence, mo):
     _caffeine_text = (
         f"{goal_limits['max_caffeine_mg']} mg" if goal_limits["max_caffeine_mg"] else "no limit given"
     )
+    _sugar_text = (
+        f"{goal_limits['max_sugar_g']} g ({goal_limits['max_sugar_g'] * 1000:g} mg)"
+        if goal_limits["max_sugar_g"] is not None
+        else "no limit given"
+    )
 
     mo.md(f"""
     **Here's what we understood:**
@@ -263,6 +273,7 @@ def _(extract_goal_limits, goal_sentence, mo):
     | --- | --- |
     | 🔥 Calorie limit | {_calories_text} |
     | ⚡ Caffeine limit | {_caffeine_text} |
+    | 🍬 Sugar limit | {_sugar_text} |
     | 🥛 Skip dairy? | {"Yes" if goal_limits["avoid_dairy"] else "No"} |
     | 🕐 Time of day | {goal_limits["time_of_day"] or "not mentioned"} |
 
@@ -310,6 +321,7 @@ def _(DAIRY_KEYWORDS, ask, goal_limits):
         JOIN nutrition n ON n.product_id = p.product_id
         WHERE (? IS NULL OR n.calories <= ?)
           AND (? IS NULL OR n.caffeine_mg <= ?)
+          AND (? IS NULL OR n.sugar_g < ?)
           AND (? = FALSE OR NOT ({_dairy_clause}))
         ORDER BY n.caffeine_mg ASC
         """,
@@ -318,6 +330,8 @@ def _(DAIRY_KEYWORDS, ask, goal_limits):
             goal_limits["max_calories"],
             goal_limits["max_caffeine_mg"],
             goal_limits["max_caffeine_mg"],
+            goal_limits["max_sugar_g"],
+            goal_limits["max_sugar_g"],
             goal_limits["avoid_dairy"],
         ],
     )
