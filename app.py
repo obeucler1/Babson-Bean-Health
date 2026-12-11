@@ -58,7 +58,7 @@ def _(mo):
 @app.cell
 def _(mo):
     goal_sentence = mo.ui.text_area(
-        placeholder="e.g. two cups of coffee already today, trying to cut back on sugar, no dairy, under 200 calories",
+        placeholder="e.g. two cups of coffee today, no dairy, under 200 calories, less than 200mg of sugar",
         label="📝 Type below about your day and your goals:",
         full_width=True,
     )
@@ -119,10 +119,12 @@ def _(caffeine_rows):
 def _(avg_weekly_caffeine_mg, mo, weekly_totals):
     mo.callout(
         mo.md(f"""
-        Based on **{len(weekly_totals)}** real weeks of orders, a Babson Bean
-        regular has about **{avg_weekly_caffeine_mg:.0f} mg** ☕ of caffeine in a
-        typical week, under the 400 mg daily guideline most days. (This counts
-        the drinks and food ordered, not milk or syrup add-ons.)
+        Across **{len(weekly_totals)}** member-weeks with at least one order
+        matched to nutrition data, a Babson Bean regular ordered about
+        **{avg_weekly_caffeine_mg:.0f} mg** ☕ of caffeine from menu items per
+        week. This excludes milk or syrup add-ons and anything consumed
+        elsewhere. The 400 mg guideline is daily, so it is not directly
+        comparable to this weekly total.
         """),
         kind="info",
     )
@@ -154,6 +156,16 @@ def _(ask, avg_weekly_caffeine_mg, mo):
         if _agrees
         else "⚠️ Our second check did not match. Something needs a closer look.",
         kind="success" if _agrees else "danger",
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(
+        "Nutrition estimates use USDA FoodData Central. Some Babson Bean items "
+        "do not have an exact USDA entry, so the closest available food was used. "
+        "[USDA source](https://fdc.nal.usda.gov/api-guide.html)."
     )
     return
 
@@ -310,7 +322,12 @@ def _():
 @app.cell
 def _(DAIRY_KEYWORDS, ask, goal_limits):
     menu_total = ask(
-        "SELECT count(*) AS n FROM products p JOIN nutrition n ON n.product_id = p.product_id"
+        """
+        SELECT count(*) AS n
+        FROM products p
+        JOIN nutrition n ON n.product_id = p.product_id
+        WHERE p.is_available
+        """
     ).item()
 
     _dairy_clause = " OR ".join(f"p.name ILIKE '%{_kw}%'" for _kw in DAIRY_KEYWORDS)
@@ -319,7 +336,8 @@ def _(DAIRY_KEYWORDS, ask, goal_limits):
         SELECT p.name, p.category, n.calories, n.caffeine_mg, n.sugar_g
         FROM products p
         JOIN nutrition n ON n.product_id = p.product_id
-        WHERE (? IS NULL OR n.calories <= ?)
+        WHERE p.is_available
+          AND (? IS NULL OR n.calories <= ?)
           AND (? IS NULL OR n.caffeine_mg <= ?)
           AND (? IS NULL OR n.sugar_g < ?)
           AND (? = FALSE OR NOT ({_dairy_clause}))
