@@ -15,6 +15,7 @@
 ## How to use it
 
 **Product:** [Babson Bean Health on Render](https://babson-bean-health.onrender.com/)
+**Walkthrough:** https://app.vidcast.io/share/5af9e7b7-47b6-48d3-8439-38abb172ac63 
 
 Type a sentence about your caffeine, sugar, calorie, or dairy goals. The app
 shows available menu items with nutrition data that fit those goals; nutrition
